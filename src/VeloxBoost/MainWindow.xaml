@@ -1,0 +1,489 @@
+<Window x:Class="VeloxBoost.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="VeloxBoost" Width="1080" Height="700"
+        ResizeMode="CanMinimize" WindowStartupLocation="CenterScreen"
+        Background="{StaticResource Bg}" Foreground="{StaticResource Text}"
+        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
+        Icon="Assets/velox.ico">
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="40" ResizeBorderThickness="0" GlassFrameThickness="0" CornerRadius="0"
+                      UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+
+    <Window.Resources>
+        <DataTemplate x:Key="TweakTemplate">
+            <Border Style="{StaticResource CardStyle}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,20,0">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{Binding Title}" Style="{StaticResource CardTitle}" />
+                            <Border Style="{StaticResource Badge}" Visibility="{Binding Recommended, Converter={StaticResource BoolVis}}">
+                                <TextBlock Text="recomendado" FontSize="11" Foreground="{StaticResource Accent}" />
+                            </Border>
+                        </StackPanel>
+                        <TextBlock Text="{Binding Description}" Style="{StaticResource Hint}" Margin="0,5,0,0" />
+                        <TextBlock Text="{Binding Warning}" FontSize="12" Foreground="{StaticResource Warn}" TextWrapping="Wrap"
+                                   Margin="0,5,0,0" Visibility="{Binding HasWarning, Converter={StaticResource BoolVis}}" />
+                    </StackPanel>
+                    <ToggleButton Grid.Column="1" Style="{StaticResource Switch}" VerticalAlignment="Center"
+                                  IsChecked="{Binding IsOn, Mode=TwoWay}" IsEnabled="{Binding IsIdle}"
+                                  Click="Tweak_Click" ToolTip="Ligar / desligar" />
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Grid Background="{StaticResource Bg}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="236" />
+            <ColumnDefinition />
+        </Grid.ColumnDefinitions>
+
+        <!-- ================= Menu lateral ================= -->
+        <Border Background="{StaticResource SidebarBg}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="24,24,0,28">
+                    <Border Width="36" Height="36" CornerRadius="10" Background="{StaticResource AccentGradient}">
+                        <Path Data="M13,2 L4,14 L11,14 L10,22 L19,10 L12,10 Z" Fill="#04140E" Stretch="Uniform" Margin="9" />
+                    </Border>
+                    <TextBlock VerticalAlignment="Center" Margin="11,0,0,0" FontSize="20" FontWeight="Bold">
+                        <Run Text="Velox" /><Run Text="Boost" Foreground="{StaticResource Accent}" />
+                    </TextBlock>
+                </StackPanel>
+
+                <StackPanel DockPanel.Dock="Bottom" Margin="26,0,20,20">
+                    <TextBlock x:Name="AdminText" FontSize="12" Foreground="{StaticResource Accent}" />
+                    <TextBlock Text="v1.0 · sem anúncios, sem login" FontSize="11.5" Foreground="{StaticResource TextFaint}" Margin="0,4,0,0" />
+                </StackPanel>
+
+                <StackPanel>
+                    <RadioButton x:Name="NavHome" Style="{StaticResource NavButton}" Tag="&#xE80F;" Content="Início"
+                                 IsChecked="True" Checked="Nav_Checked" />
+                    <RadioButton x:Name="NavSystem" Style="{StaticResource NavButton}" Tag="&#xE7FC;" Content="Sistema &amp; FPS"
+                                 Checked="Nav_Checked" />
+                    <RadioButton x:Name="NavPower" Style="{StaticResource NavButton}" Tag="&#xE945;" Content="Energia"
+                                 Checked="Nav_Checked" />
+                    <RadioButton x:Name="NavNetwork" Style="{StaticResource NavButton}" Tag="&#xE701;" Content="Rede (Ping)"
+                                 Checked="Nav_Checked" />
+                    <RadioButton x:Name="NavPrograms" Style="{StaticResource NavButton}" Tag="&#xE71D;" Content="Programas"
+                                 Checked="Nav_Checked" />
+                    <RadioButton x:Name="NavClean" Style="{StaticResource NavButton}" Tag="&#xE74D;" Content="Limpeza &amp; Backup"
+                                 Checked="Nav_Checked" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- ================= Área principal ================= -->
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="40" />
+                <RowDefinition />
+                <RowDefinition Height="34" />
+            </Grid.RowDefinitions>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Style="{StaticResource TitleBarButton}" Content="&#xE921;" Click="Minimize_Click"
+                        WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Minimizar" />
+                <Button Style="{StaticResource CloseButton}" Content="&#xE8BB;" Click="Close_Click"
+                        WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Fechar" />
+            </StackPanel>
+
+            <Grid x:Name="Pages" Grid.Row="1" Margin="36,0,22,0">
+
+                <!-- Início -->
+                <ScrollViewer x:Name="PageHome" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="0,0,14,24">
+                        <TextBlock Text="Início" Style="{StaticResource H1}" />
+                        <TextBlock Style="{StaticResource Sub}"
+                                   Text="Um clique aplica os ajustes recomendados. Tudo pode ser desfeito em Limpeza &amp; Backup." />
+
+                        <Grid Margin="0,22,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition />
+                            </Grid.ColumnDefinitions>
+                            <Border Style="{StaticResource CardStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="PROCESSADOR" Style="{StaticResource Label}" />
+                                    <TextBlock x:Name="CpuText" Text="0%" FontSize="32" FontWeight="SemiBold" Margin="0,6,0,2" />
+                                    <TextBlock Text="uso total agora" Style="{StaticResource Hint}" Margin="0,0,0,10" />
+                                    <ProgressBar x:Name="CpuBar" Style="{StaticResource ThinBar}" />
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="2" Style="{StaticResource CardStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="MEMÓRIA LIVRE" Style="{StaticResource Label}" />
+                                    <TextBlock x:Name="RamText" Text="0,0 GB" FontSize="32" FontWeight="SemiBold" Margin="0,6,0,2" />
+                                    <TextBlock x:Name="RamSub" Text="—" Style="{StaticResource Hint}" Margin="0,0,0,10" />
+                                    <ProgressBar x:Name="RamBar" Style="{StaticResource ThinBar}" />
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="4" Style="{StaticResource CardStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="OTIMIZAÇÕES ATIVAS" Style="{StaticResource Label}" />
+                                    <TextBlock x:Name="ActiveText" Text="0 / 0" FontSize="32" FontWeight="SemiBold" Margin="0,6,0,2" />
+                                    <TextBlock x:Name="PlanText" Text="Plano: —" Style="{StaticResource Hint}" TextTrimming="CharacterEllipsis"
+                                               TextWrapping="NoWrap" Margin="0,0,0,10" />
+                                    <ProgressBar x:Name="ActiveBar" Style="{StaticResource ThinBar}" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <Button x:Name="BoostButton" Style="{StaticResource BoostButton}" Click="Boost_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE945;" FontFamily="{StaticResource IconFont}" FontSize="24" VerticalAlignment="Center" />
+                                <TextBlock Text="OTIMIZAR AGORA" FontSize="21" FontWeight="Bold" Margin="12,0,0,0" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <TextBlock Style="{StaticResource Hint}" Margin="2,0,0,14"
+                                   Text="Aplica: prioridade de jogos, Game DVR desligado, Modo de Jogo, mouse 1:1, prioridade do primeiro plano, otimizações para jogos em janela, Desempenho Máximo, rede sem Nagle. Depois limpa os temporários, libera a memória em espera e o cache DNS." />
+
+                        <Border x:Name="BoostLogCard" Style="{StaticResource CardStyle}" Visibility="Collapsed">
+                            <StackPanel>
+                                <TextBlock Text="RESULTADO" Style="{StaticResource Label}" Margin="0,0,0,8" />
+                                <TextBlock x:Name="BoostLog" Style="{StaticResource Mono}" />
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Text="ATALHOS" Style="{StaticResource SectionTitle}" />
+                        <WrapPanel>
+                            <Button Content="Liberar memória em espera" Click="Memory_Click" />
+                            <Button Content="Limpar cache DNS" Click="FlushDns_Click" />
+                            <Button Content="Testar ping" Click="Ping_Click" />
+                        </WrapPanel>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- Sistema & FPS -->
+                <ScrollViewer x:Name="PageSystem" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="0,0,14,24">
+                        <TextBlock Text="Sistema &amp; FPS" Style="{StaticResource H1}" />
+                        <TextBlock Style="{StaticResource Sub}"
+                                   Text="Cada interruptor mostra o estado real do seu Windows. Desligar volta ao valor que você tinha antes." />
+                        <TextBlock Text="JOGOS E RESPOSTA" Style="{StaticResource SectionTitle}" />
+                        <ItemsControl x:Name="SystemList" ItemTemplate="{StaticResource TweakTemplate}" />
+                        <TextBlock Text="PLACA DE VÍDEO" Style="{StaticResource SectionTitle}" />
+                        <ItemsControl x:Name="GpuList" ItemTemplate="{StaticResource TweakTemplate}" />
+                        <TextBlock Text="DEBLOAT SEGURO" Style="{StaticResource SectionTitle}" />
+                        <ItemsControl x:Name="DebloatList" ItemTemplate="{StaticResource TweakTemplate}" />
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- Energia -->
+                <ScrollViewer x:Name="PagePower" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="0,0,14,24">
+                        <TextBlock Text="Energia" Style="{StaticResource H1}" />
+                        <TextBlock Style="{StaticResource Sub}" Text="O processador e a placa de vídeo sem freio de economia de energia." />
+                        <Border x:Name="OemWarning" Visibility="Collapsed" Style="{StaticResource CardStyle}" Margin="0,18,0,0"
+                                BorderBrush="#7A5310" Background="#1F1A10">
+                            <StackPanel>
+                                <TextBlock x:Name="OemTitle" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Warn}" />
+                                <TextBlock Style="{StaticResource Hint}" Margin="0,5,0,0"
+                                           Text="Esse programa do fabricante controla o modo de energia e pode trocar o plano sozinho (por exemplo, ao mudar entre Silencioso, Desempenho e Turbo). Para jogar, escolha o modo Turbo ou Desempenho nele também. Se o plano voltar sozinho, o VeloxBoost avisa." />
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Text="DESEMPENHO" Style="{StaticResource SectionTitle}" />
+                        <ItemsControl x:Name="PowerList" ItemTemplate="{StaticResource TweakTemplate}" />
+
+                        <TextBlock Text="PLANOS DE ENERGIA DO WINDOWS" Style="{StaticResource SectionTitle}" />
+                        <ItemsControl x:Name="PlanList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource CardStyle}" Padding="20,12">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" />
+                                                <TextBlock Text="{Binding Guid}" FontSize="11" Foreground="{StaticResource TextFaint}" Margin="0,2,0,0" />
+                                            </StackPanel>
+                                            <Border Grid.Column="1" Style="{StaticResource Badge}" Padding="10,4" Visibility="{Binding ActiveVisibility}">
+                                                <TextBlock Text="ATIVO" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource Accent}" />
+                                            </Border>
+                                            <Button Grid.Column="1" Content="Ativar" Margin="0" Tag="{Binding Guid}"
+                                                    Visibility="{Binding ButtonVisibility}" Click="PlanActivate_Click" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Content="Atualizar lista" HorizontalAlignment="Left" Click="RefreshPlans_Click" />
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- Rede -->
+                <ScrollViewer x:Name="PageNetwork" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="0,0,14,24">
+                        <TextBlock Text="Rede (Ping)" Style="{StaticResource H1}" />
+                        <TextBlock Style="{StaticResource Sub}"
+                                   Text="Ajustes de latência e DNS. O ping até o servidor do jogo depende mais da sua internet e do cabo/Wi-Fi do que de qualquer ajuste." />
+                        <TextBlock Text="LATÊNCIA" Style="{StaticResource SectionTitle}" />
+                        <ItemsControl x:Name="NetworkList" ItemTemplate="{StaticResource TweakTemplate}" />
+
+                        <TextBlock Text="DNS" Style="{StaticResource SectionTitle}" />
+                        <Border Style="{StaticResource CardStyle}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource Hint}">
+                                    <Run Text="Atual:" /> <Run x:Name="DnsCurrent" Text="—" Foreground="{StaticResource Text}" FontWeight="SemiBold" />
+                                </TextBlock>
+                                <WrapPanel Margin="0,14,0,0">
+                                    <Button Content="Automático (provedor)" Tag="auto" Click="Dns_Click" />
+                                    <Button Content="Cloudflare  1.1.1.1" Tag="cloudflare" Click="Dns_Click" />
+                                    <Button Content="Google  8.8.8.8" Tag="google" Click="Dns_Click" />
+                                </WrapPanel>
+                                <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0"
+                                           Text="O DNS deixa sites e lojas resolverem nomes mais rápido. Não muda o ping dentro da partida." />
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Text="FERRAMENTAS" Style="{StaticResource SectionTitle}" />
+                        <Border Style="{StaticResource CardStyle}">
+                            <StackPanel>
+                                <WrapPanel>
+                                    <Button Content="Limpar cache DNS" Click="FlushDns_Click" />
+                                    <Button Content="Renovar IP" Click="RenewIp_Click" />
+                                    <Button Content="Resetar Winsock" Click="Winsock_Click" />
+                                </WrapPanel>
+                                <TextBlock Style="{StaticResource Hint}"
+                                           Text="Renovar IP derruba a internet por alguns segundos. Resetar Winsock só vale depois de reiniciar o PC." />
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Text="TESTE DE PING" Style="{StaticResource SectionTitle}" />
+                        <Border Style="{StaticResource CardStyle}">
+                            <StackPanel>
+                                <Button Content="Testar ping" HorizontalAlignment="Left" Style="{StaticResource PrimaryButton}" Click="Ping_Click" />
+                                <TextBlock x:Name="PingResult" Style="{StaticResource Mono}" Text="Média de 4 pings para o roteador, Cloudflare e Google." Margin="0,6,0,0" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- Programas -->
+                <ScrollViewer x:Name="PagePrograms" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="0,0,14,24">
+                        <TextBlock Text="Programas" Style="{StaticResource H1}" />
+                        <TextBlock Style="{StaticResource Sub}"
+                                   Text="Menos coisa disputando o PC com o jogo: feche o que está pesado agora, tire o que abre sozinho e dê prioridade aos seus jogos." />
+
+                        <TextBlock Text="ABERTOS AGORA (OS QUE MAIS USAM MEMÓRIA)" Style="{StaticResource SectionTitle}" />
+                        <Border Style="{StaticResource CardStyle}">
+                            <StackPanel>
+                                <ItemsControl x:Name="ProcList">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <DockPanel Margin="0,0,0,12">
+                                                <StackPanel DockPanel.Dock="Right" Width="120">
+                                                    <TextBlock Text="{Binding RamText}" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                                                    <TextBlock Text="{Binding CpuText}" FontSize="11.5" Foreground="{StaticResource TextFaint}" HorizontalAlignment="Right" />
+                                                </StackPanel>
+                                                <StackPanel>
+                                                    <CheckBox Content="{Binding Title}" IsChecked="{Binding IsChecked, Mode=TwoWay}" />
+                                                    <TextBlock Text="{Binding Detail}" FontSize="11.5" Foreground="{StaticResource TextFaint}" Margin="28,2,0,0" />
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <WrapPanel Margin="0,4,0,0">
+                                    <Button Content="Atualizar lista" Click="RefreshProcs_Click" />
+                                    <Button Content="Fechar selecionados" Style="{StaticResource PrimaryButton}" Click="CloseProcs_Click" />
+                                </WrapPanel>
+                                <TextBlock Style="{StaticResource Hint}"
+                                           Text="Partes do Windows e drivers não aparecem aqui. Fechar pede para o programa sair; se ele não sair em 4 segundos, é encerrado (trabalho não salvo pode ser perdido)." />
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Text="INICIAM COM O WINDOWS" Style="{StaticResource SectionTitle}" />
+                        <Border Style="{StaticResource CardStyle}">
+                            <StackPanel>
+                                <ItemsControl x:Name="StartupList">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0,0,0,14">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Margin="0,0,20,0">
+                                                    <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" />
+                                                    <TextBlock Text="{Binding Source}" FontSize="11.5" Foreground="{StaticResource Accent}" Margin="0,2,0,0" />
+                                                    <TextBlock Text="{Binding Command}" FontSize="11.5" Foreground="{StaticResource TextFaint}"
+                                                               TextTrimming="CharacterEllipsis" Margin="0,2,0,0" ToolTip="{Binding Command}" />
+                                                    <TextBlock Text="{Binding Warning}" FontSize="12" Foreground="{StaticResource Warn}" TextWrapping="Wrap"
+                                                               Margin="0,3,0,0" Visibility="{Binding HasWarning, Converter={StaticResource BoolVis}}" />
+                                                </StackPanel>
+                                                <ToggleButton Grid.Column="1" Style="{StaticResource Switch}" VerticalAlignment="Center"
+                                                              IsChecked="{Binding IsOn, Mode=TwoWay}" IsEnabled="{Binding IsIdle}"
+                                                              Click="Startup_Click" ToolTip="Abrir junto com o Windows" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Style="{StaticResource Hint}"
+                                           Text="Desligado = não abre sozinho ao ligar o PC (igual ao Gerenciador de Tarefas). Nada é apagado; dá para religar aqui a qualquer hora." />
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Text="SERVIÇOS DO FABRICANTE" Style="{StaticResource SectionTitle}" />
+                        <Border Style="{StaticResource CardStyle}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,12"
+                                           Text="Programas escondidos da ASUS, MSI, Lenovo, HP, Dell, Acer… que rodam o tempo todo. Desligado = Manual: o serviço só abre quando algum programa pedir." />
+                                <ItemsControl x:Name="ServiceList">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0,0,0,14">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Margin="0,0,20,0">
+                                                    <TextBlock Text="{Binding DisplayName}" FontSize="14" FontWeight="SemiBold" />
+                                                    <TextBlock Text="{Binding Detail}" FontSize="11.5" Foreground="{StaticResource TextFaint}"
+                                                               TextTrimming="CharacterEllipsis" Margin="0,2,0,0" ToolTip="{Binding Path}" />
+                                                    <TextBlock Text="{Binding Warning}" FontSize="12" Foreground="{StaticResource Warn}" TextWrapping="Wrap"
+                                                               Margin="0,3,0,0" Visibility="{Binding HasWarning, Converter={StaticResource BoolVis}}" />
+                                                </StackPanel>
+                                                <ToggleButton Grid.Column="1" Style="{StaticResource Switch}" VerticalAlignment="Center"
+                                                              IsChecked="{Binding IsOn, Mode=TwoWay}" IsEnabled="{Binding IsIdle}"
+                                                              Click="Service_Click" ToolTip="Abrir junto com o Windows (Automático)" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock x:Name="ServiceEmpty" Style="{StaticResource Hint}" Text="Lendo serviços…" />
+                                <TextBlock FontSize="12" Foreground="{StaticResource Warn}" TextWrapping="Wrap" Margin="0,4,0,0"
+                                           Text="Ganho pequeno (algumas dezenas de MB de RAM por serviço). Se alguma função do notebook parar de funcionar, é só religar aqui." />
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Text="PRIORIDADE ALTA POR JOGO" Style="{StaticResource SectionTitle}" />
+                        <Border Style="{StaticResource CardStyle}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,12"
+                                           Text="O Windows passa a abrir esses programas sempre com prioridade Alta de CPU (não 'Tempo real', que pode travar o PC). Não precisa do VeloxBoost aberto." />
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="GameExeBox" Margin="0,0,8,8" ToolTip="Nome do .exe do jogo, ex.: cs2.exe" />
+                                    <Button Grid.Column="1" Content="Escolher .exe…" Click="PickGame_Click" />
+                                    <Button Grid.Column="2" Content="Adicionar" Style="{StaticResource PrimaryButton}" Margin="0,0,0,8" Click="AddGame_Click" />
+                                </Grid>
+                                <ItemsControl x:Name="GameList" Margin="0,6,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <DockPanel Margin="0,0,0,8">
+                                                <Button DockPanel.Dock="Right" Content="Remover" Margin="0" Padding="12,5" Tag="{Binding}" Click="RemoveGame_Click" />
+                                                <TextBlock Text="{Binding}" FontSize="14" VerticalAlignment="Center" />
+                                            </DockPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock x:Name="GameEmpty" Style="{StaticResource Hint}" Text="Nenhum jogo na lista ainda. Exemplo: cs2.exe" />
+                                <TextBlock FontSize="12" Foreground="{StaticResource Warn}" TextWrapping="Wrap" Margin="0,8,0,0"
+                                           Text="Se algum jogo com anti-cheat reclamar ao abrir, é só remover ele daqui." />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- Limpeza & Backup -->
+                <ScrollViewer x:Name="PageClean" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="0,0,14,24">
+                        <TextBlock Text="Limpeza &amp; Backup" Style="{StaticResource H1}" />
+                        <TextBlock Style="{StaticResource Sub}" Text="Libere espaço e memória, e desfaça qualquer coisa que o VeloxBoost mudou." />
+
+                        <TextBlock Text="ARQUIVOS INÚTEIS" Style="{StaticResource SectionTitle}" />
+                        <Border Style="{StaticResource CardStyle}">
+                            <StackPanel>
+                                <ItemsControl x:Name="CleanList">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,0,0,14">
+                                                <DockPanel>
+                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding SizeText}" FontWeight="SemiBold"
+                                                               Foreground="{StaticResource TextDim}" VerticalAlignment="Center" />
+                                                    <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChecked, Mode=TwoWay}" />
+                                                </DockPanel>
+                                                <TextBlock Text="{Binding Description}" Style="{StaticResource Hint}" Margin="28,3,60,0" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <WrapPanel Margin="0,4,0,0">
+                                    <Button Content="Analisar" Click="Analyze_Click" />
+                                    <Button Content="Limpar selecionados" Style="{StaticResource PrimaryButton}" Click="Clean_Click" />
+                                </WrapPanel>
+                                <TextBlock x:Name="CleanResultText" Style="{StaticResource Hint}" />
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Text="MEMÓRIA RAM" Style="{StaticResource SectionTitle}" />
+                        <Border Style="{StaticResource CardStyle}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,20,0">
+                                    <TextBlock Text="Liberar memória em espera (Standby List)" Style="{StaticResource CardTitle}" />
+                                    <TextBlock Style="{StaticResource Hint}" Margin="0,5,0,0"
+                                               Text="Devolve como livre a RAM que o Windows guardou em cache. Ajuda em PCs com pouca memória que dão travadinhas depois de muito tempo ligados." />
+                                </StackPanel>
+                                <Button Grid.Column="1" Content="Liberar agora" Margin="0" VerticalAlignment="Center" Click="Memory_Click" />
+                            </Grid>
+                        </Border>
+
+                        <TextBlock Text="BACKUP E RESTAURAÇÃO" Style="{StaticResource SectionTitle}" />
+                        <Border Style="{StaticResource CardStyle}">
+                            <StackPanel>
+                                <TextBlock x:Name="BackupInfo" Style="{StaticResource Hint}" Margin="0,0,0,14" />
+                                <WrapPanel>
+                                    <Button Content="Criar ponto de restauração" Click="RestorePoint_Click" />
+                                    <Button Content="Abrir pasta de backups" Click="OpenBackups_Click" />
+                                    <Button Content="Restaurar padrões do Windows" Style="{StaticResource DangerButton}" Click="RestoreDefaults_Click" />
+                                </WrapPanel>
+                                <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0"
+                                           Text="Restaurar padrões devolve cada valor que o VeloxBoost alterou ao que era antes, além de plano de energia, hibernação, telemetria, DNS, programas de inicialização e prioridades de jogo." />
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Text="HISTÓRICO" Style="{StaticResource SectionTitle}" />
+                        <Border Style="{StaticResource CardStyle}">
+                            <StackPanel>
+                                <TextBlock x:Name="HistoryText" Style="{StaticResource Mono}" FontSize="12" Foreground="{StaticResource TextDim}" />
+                                <Button Content="Abrir histórico completo" HorizontalAlignment="Left" Margin="0,12,0,0" Click="OpenHistory_Click" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+
+            <!-- Barra de status -->
+            <Border Grid.Row="2" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Background="{StaticResource SidebarBg}">
+                <DockPanel Margin="20,0">
+                    <TextBlock x:Name="TimeText" DockPanel.Dock="Right" FontSize="12" Foreground="{StaticResource TextFaint}" VerticalAlignment="Center" />
+                    <Ellipse x:Name="StatusDot" Width="7" Height="7" Fill="{StaticResource Accent}" VerticalAlignment="Center" />
+                    <TextBlock x:Name="StatusText" Text="Pronto." FontSize="12" Foreground="{StaticResource TextDim}" Margin="10,0,0,0"
+                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

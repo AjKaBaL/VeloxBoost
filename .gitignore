@@ -1,0 +1,7 @@
+bin/
+obj/
+publish/
+snap/
+*.user
+.vs/
+roundtrip-relatorio.txt
