@@ -48,7 +48,7 @@ public partial class MainWindow : Window
         _pages = [PageHome, PageSystem, PagePower, PageNetwork, PagePrograms, PageClean];
         _nav = [NavHome, NavSystem, NavPower, NavNetwork, NavPrograms, NavClean];
 
-        AdminText.Text = AdminHelper.IsAdmin ? "● Rodando como administrador" : "● Sem admin: só leitura";
+        AdminText.Text = AdminHelper.IsAdmin ? L.T("● Rodando como administrador", "● Running as administrator") : L.T("● Sem admin: só leitura", "● No admin: read-only");
         if (!AdminHelper.IsAdmin) AdminText.Foreground = (Brush)FindResource("Warn");
 
         _timer.Tick += (_, _) => UpdateMonitor();
@@ -66,7 +66,7 @@ public partial class MainWindow : Window
         };
 
         UpdateBackupInfo();
-        SetStatus("Pronto.");
+        SetStatus(L.T("Pronto.", "Ready."));
     }
 
     List<Tweak> TweaksOf(TweakSection s) => _optimizer.Tweaks.Where(t => t.Section == s).ToList();
@@ -84,13 +84,15 @@ public partial class MainWindow : Window
             RefreshGames();
             var oem = OemPowerManager.Detect();
             OemWarning.Visibility = oem.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-            OemTitle.Text = $"{string.Join(" e ", oem)} {(oem.Count > 1 ? "estão abertos" : "está aberto")}";
+            OemTitle.Text = L.IsEnglish
+                ? $"{string.Join(" and ", oem)} {(oem.Count > 1 ? "are open" : "is open")}"
+                : $"{string.Join(" e ", oem)} {(oem.Count > 1 ? "estão abertos" : "está aberto")}";
             UpdateActiveCount();
             UpdateBackupInfo();
         }
         catch (Exception ex)
         {
-            SetStatus("Erro ao ler o estado do sistema: " + ex.Message, error: true);
+            SetStatus(L.T("Erro ao ler o estado do sistema: ", "Error reading the system state: ") + ex.Message, error: true);
         }
     }
 
@@ -117,13 +119,13 @@ public partial class MainWindow : Window
         }
         catch (UnauthorizedAccessException)
         {
-            SetStatus("Acesso negado: abra o VeloxBoost como administrador.", error: true);
-            History.Add($"ERRO em \"{label}\": acesso negado");
+            SetStatus(L.T("Acesso negado: abra o VeloxBoost como administrador.", "Access denied: open VeloxBoost as administrator."), error: true);
+            History.Add(L.T($"ERRO em \"{label}\": acesso negado", $"ERROR in \"{label}\": access denied"));
         }
         catch (Exception ex)
         {
             SetStatus(ex.Message, error: true);
-            History.Add($"ERRO em \"{label}\": {ex.Message}");
+            History.Add(L.T($"ERRO em \"{label}\": {ex.Message}", $"ERROR in \"{label}\": {ex.Message}"));
         }
         finally
         {
@@ -143,13 +145,16 @@ public partial class MainWindow : Window
         _backup.Save();
 
         var answer = MessageBox.Show(this,
-            "É a primeira otimização. Quer criar um Ponto de Restauração do Windows antes?\n\n" +
-            "É recomendado e pode levar até 1 minuto.\n\n" +
-            "De qualquer forma, o VeloxBoost sempre guarda os valores originais e um backup .reg de tudo que alterar.",
+            L.T("É a primeira otimização. Quer criar um Ponto de Restauração do Windows antes?\n\n" +
+                "É recomendado e pode levar até 1 minuto.\n\n" +
+                "De qualquer forma, o VeloxBoost sempre guarda os valores originais e um backup .reg de tudo que alterar.",
+                "This is the first optimization. Create a Windows Restore Point first?\n\n" +
+                "It is recommended and may take up to 1 minute.\n\n" +
+                "Either way, VeloxBoost always keeps the original values and a .reg backup of everything it changes."),
             "VeloxBoost", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (answer != MessageBoxResult.Yes) return;
 
-        SetStatus("Criando ponto de restauração…", working: true);
+        SetStatus(L.T("Criando ponto de restauração…", "Creating restore point…"), working: true);
         var (ok, message) = await _backup.CreateRestorePointAsync();
         SetStatus(message, error: !ok);
         if (!ok) MessageBox.Show(this, message, "VeloxBoost", MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -165,7 +170,7 @@ public partial class MainWindow : Window
         var (total, available, load) = MemoryService.GetMemory();
         const double gb = 1024d * 1024 * 1024;
         RamText.Text = $"{available / gb:0.0} GB";
-        RamSub.Text = $"de {total / gb:0.0} GB · {load}% em uso";
+        RamSub.Text = L.T($"de {total / gb:0.0} GB · {load}% em uso", $"of {total / gb:0.0} GB · {load}% in use");
         RamBar.Value = load;
     }
 
@@ -179,11 +184,14 @@ public partial class MainWindow : Window
     void UpdateBackupInfo()
     {
         var point = _backup.State.LastRestorePoint is { } d
-            ? d.ToString("dd/MM/yyyy HH:mm")
-            : "nenhum criado pelo VeloxBoost";
-        BackupInfo.Text = $"Valores originais guardados: {_backup.TrackedCount}\n" +
-                          $"Último ponto de restauração: {point}\n" +
-                          $"Pasta: {BackupService.DataDir}";
+            ? d.ToString(L.T("dd/MM/yyyy HH:mm", "yyyy-MM-dd HH:mm"))
+            : L.T("nenhum criado pelo VeloxBoost", "none created by VeloxBoost");
+        BackupInfo.Text = L.T($"Valores originais guardados: {_backup.TrackedCount}\n" +
+                              $"Último ponto de restauração: {point}\n" +
+                              $"Pasta: {BackupService.DataDir}",
+                              $"Original values saved: {_backup.TrackedCount}\n" +
+                              $"Last restore point: {point}\n" +
+                              $"Folder: {BackupService.DataDir}");
         HistoryText.Text = History.Last(12);
     }
 
@@ -198,10 +206,18 @@ public partial class MainWindow : Window
     {
         var plans = await _power.ListAsync();
         PlanList.ItemsSource = plans;
-        PlanText.Text = "Plano: " + (plans.FirstOrDefault(p => p.IsActive)?.Name ?? "—");
+        PlanText.Text = L.T("Plano: ", "Plan: ") + (plans.FirstOrDefault(p => p.IsActive)?.Name ?? "—");
     }
 
     // ================= janela =================
+
+    /// <summary>Troca o idioma e reabre o app (os textos são montados ao abrir).</summary>
+    void Lang_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy) return;
+        L.Save(L.IsEnglish ? L.Pt : L.En);
+        ((App)Application.Current).Restart();
+    }
 
     void Minimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
     void Close_Click(object sender, RoutedEventArgs e) => Close();
@@ -230,7 +246,7 @@ public partial class MainWindow : Window
         {
             var list = await _services.ListAsync();
             ServiceList.ItemsSource = list;
-            ServiceEmpty.Text = "Nenhum serviço de fabricante abrindo sozinho com o Windows.";
+            ServiceEmpty.Text = L.T("Nenhum serviço de fabricante abrindo sozinho com o Windows.", "No manufacturer services starting with Windows.");
             ServiceEmpty.Visibility = list.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         }
         catch (Exception ex)
@@ -245,12 +261,12 @@ public partial class MainWindow : Window
         if (sender is not FrameworkElement { DataContext: ServiceItem item }) return;
         bool want = item.IsOn;
         item.IsIdle = false;
-        await RunAsync(want ? $"Religando {item.DisplayName}" : $"Passando {item.DisplayName} para Manual", async () =>
+        await RunAsync(want ? L.T($"Religando {item.DisplayName}", $"Turning {item.DisplayName} back on") : L.T($"Passando {item.DisplayName} para Manual", $"Setting {item.DisplayName} to Manual"), async () =>
         {
             if (!want) await EnsureSafetyNetAsync();
             await _services.SetAutomaticAsync(item.Name, want);
-            return want ? $"{item.DisplayName} volta a abrir com o Windows."
-                        : $"{item.DisplayName} agora é Manual (só abre quando algum programa pedir).";
+            return want ? L.T($"{item.DisplayName} volta a abrir com o Windows.", $"{item.DisplayName} starts with Windows again.")
+                        : L.T($"{item.DisplayName} agora é Manual (só abre quando algum programa pedir).", $"{item.DisplayName} is now Manual (only starts when a program asks for it).");
         });
         item.IsOn = VendorServices.IsAutomatic(item.Name);
         item.IsIdle = true;
@@ -258,11 +274,11 @@ public partial class MainWindow : Window
     }
 
     async void RefreshProcs_Click(object sender, RoutedEventArgs e)
-        => await RunAsync("Lendo programas abertos", async () =>
+        => await RunAsync(L.T("Lendo programas abertos", "Reading open programs"), async () =>
         {
             await LoadProcsAsync();
             StartupList.ItemsSource = StartupService.List();
-            return "Lista de programas atualizada.";
+            return L.T("Lista de programas atualizada.", "Program list refreshed.");
         });
 
     async void CloseProcs_Click(object sender, RoutedEventArgs e)
@@ -270,25 +286,25 @@ public partial class MainWindow : Window
         var selected = (ProcList.ItemsSource as IEnumerable<ProcItem>)?.Where(p => p.IsChecked).ToList() ?? [];
         if (selected.Count == 0)
         {
-            SetStatus("Marque pelo menos um programa para fechar.", error: true);
+            SetStatus(L.T("Marque pelo menos um programa para fechar.", "Check at least one program to close."), error: true);
             return;
         }
         var answer = MessageBox.Show(this,
-            "Fechar estes programas?\n\n" + string.Join("\n", selected.Select(p => "• " + p.Title)) +
-            "\n\nSalve o que estiver aberto neles antes: trabalho não salvo pode ser perdido.",
+            L.T("Fechar estes programas?\n\n", "Close these programs?\n\n") + string.Join("\n", selected.Select(p => "• " + p.Title)) +
+            L.T("\n\nSalve o que estiver aberto neles antes: trabalho não salvo pode ser perdido.", "\n\nSave anything open in them first: unsaved work may be lost."),
             "VeloxBoost", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (answer != MessageBoxResult.Yes) return;
 
-        await RunAsync("Fechando programas", async () =>
+        await RunAsync(L.T("Fechando programas", "Closing programs"), async () =>
         {
             var before = MemoryService.GetMemory().available;
             var (closed, failed) = await ProcessService.CloseAsync(selected);
             var gained = (long)MemoryService.GetMemory().available - (long)before;
             await LoadProcsAsync();
             UpdateMonitor();
-            return $"Fechados: {string.Join(", ", selected.Select(p => p.Title))}" +
-                   (gained > 0 ? $" (+{CleanerService.FormatBytes(gained)} de RAM livre)" : "") +
-                   (failed > 0 ? $". {failed} processo(s) não deixaram fechar." : ".");
+            return L.T("Fechados: ", "Closed: ") + string.Join(", ", selected.Select(p => p.Title)) +
+                   (gained > 0 ? L.T($" (+{CleanerService.FormatBytes(gained)} de RAM livre)", $" (+{CleanerService.FormatBytes(gained)} of free RAM)") : "") +
+                   (failed > 0 ? L.T($". {failed} processo(s) não deixaram fechar.", $". {failed} process(es) could not be closed.") : ".");
         });
     }
 
@@ -297,11 +313,11 @@ public partial class MainWindow : Window
         if (sender is not FrameworkElement { DataContext: StartupItem item }) return;
         bool want = item.IsOn;
         item.IsIdle = false;
-        await RunAsync(want ? $"Religando {item.Name}" : $"Tirando {item.Name} da inicialização", async () =>
+        await RunAsync(want ? L.T($"Religando {item.Name}", $"Turning {item.Name} back on") : L.T($"Tirando {item.Name} da inicialização", $"Removing {item.Name} from startup"), async () =>
         {
             if (!want) await EnsureSafetyNetAsync();
             await _startup.SetEnabledAsync(item, want);
-            return want ? $"{item.Name} volta a abrir com o Windows." : $"{item.Name} não abre mais com o Windows.";
+            return want ? L.T($"{item.Name} volta a abrir com o Windows.", $"{item.Name} opens with Windows again.") : L.T($"{item.Name} não abre mais com o Windows.", $"{item.Name} no longer opens with Windows.");
         });
         item.IsOn = StartupService.IsEnabled(item);
         item.IsIdle = true;
@@ -312,8 +328,8 @@ public partial class MainWindow : Window
     {
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
-            Title = "Escolha o .exe do jogo",
-            Filter = "Programas (*.exe)|*.exe",
+            Title = L.T("Escolha o .exe do jogo", "Choose the game .exe"),
+            Filter = L.T("Programas (*.exe)|*.exe", "Programs (*.exe)|*.exe"),
         };
         if (dialog.ShowDialog(this) == true) GameExeBox.Text = Path.GetFileName(dialog.FileName);
     }
@@ -323,10 +339,10 @@ public partial class MainWindow : Window
         var text = GameExeBox.Text;
         if (string.IsNullOrWhiteSpace(text))
         {
-            SetStatus("Digite o nome do .exe do jogo (ex.: cs2.exe) ou clique em Escolher .exe.", error: true);
+            SetStatus(L.T("Digite o nome do .exe do jogo (ex.: cs2.exe) ou clique em Escolher .exe.", "Type the game .exe name (e.g. cs2.exe) or click Choose .exe."), error: true);
             return;
         }
-        await RunAsync("Adicionando jogo", async () =>
+        await RunAsync(L.T("Adicionando jogo", "Adding game"), async () =>
         {
             await EnsureSafetyNetAsync();
             var exe = GamePriorityService.Normalize(text);
@@ -334,25 +350,25 @@ public partial class MainWindow : Window
             GameExeBox.Text = "";
             RefreshGames();
             UpdateBackupInfo();
-            return $"{exe} vai abrir sempre com prioridade alta (vale a partir da próxima vez que o jogo abrir).";
+            return L.T($"{exe} vai abrir sempre com prioridade alta (vale a partir da próxima vez que o jogo abrir).", $"{exe} will always open with high priority (from the next time the game opens).");
         });
     }
 
     async void RemoveGame_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement { Tag: string exe }) return;
-        await RunAsync("Removendo jogo", () =>
+        await RunAsync(L.T("Removendo jogo", "Removing game"), () =>
         {
             _games.Remove(exe);
             RefreshGames();
             UpdateBackupInfo();
-            return Task.FromResult($"{exe} volta à prioridade normal.");
+            return Task.FromResult(L.T($"{exe} volta à prioridade normal.", $"{exe} is back to normal priority."));
         });
     }
 
     void OpenHistory_Click(object sender, RoutedEventArgs e)
     {
-        if (!File.Exists(History.FilePath)) History.Add("Histórico criado.");
+        if (!File.Exists(History.FilePath)) History.Add(L.T("Histórico criado.", "History created."));
         Process.Start(new ProcessStartInfo(History.FilePath) { UseShellExecute = true });
     }
 
@@ -364,12 +380,12 @@ public partial class MainWindow : Window
         bool want = t.IsOn; // o clique já inverteu
         t.IsIdle = false;
 
-        await RunAsync(want ? $"Aplicando: {t.Title}" : $"Desfazendo: {t.Title}", async () =>
+        await RunAsync(want ? L.T($"Aplicando: {t.Title}", $"Applying: {t.Title}") : L.T($"Desfazendo: {t.Title}", $"Undoing: {t.Title}"), async () =>
         {
             if (want) await EnsureSafetyNetAsync();
             if (want) await _optimizer.ApplyAsync(t);
             else await _optimizer.RevertAsync(t);
-            return want ? $"Aplicado: {t.Title}." : $"Desfeito: {t.Title}.";
+            return want ? L.T($"Aplicado: {t.Title}.", $"Applied: {t.Title}.") : L.T($"Desfeito: {t.Title}.", $"Undone: {t.Title}.");
         });
 
         t.IsOn = await OptimizerService.IsAppliedAsync(t); // sempre mostra o estado real
@@ -381,17 +397,17 @@ public partial class MainWindow : Window
 
     async void Boost_Click(object sender, RoutedEventArgs e)
     {
-        await RunAsync("Otimizando", async () =>
+        await RunAsync(L.T("Otimizando", "Optimizing"), async () =>
         {
             await EnsureSafetyNetAsync();
             var log = new List<string>();
 
             foreach (var t in _optimizer.Tweaks.Where(t => t.Recommended))
             {
-                SetStatus($"Aplicando: {t.Title}…", working: true);
+                SetStatus(L.T($"Aplicando: {t.Title}…", $"Applying: {t.Title}…"), working: true);
                 try
                 {
-                    if (await OptimizerService.IsAppliedAsync(t)) log.Add($"•  {t.Title} (já estava ativo)");
+                    if (await OptimizerService.IsAppliedAsync(t)) log.Add(L.T($"•  {t.Title} (já estava ativo)", $"•  {t.Title} (was already on)"));
                     else
                     {
                         await _optimizer.ApplyAsync(t);
@@ -402,20 +418,22 @@ public partial class MainWindow : Window
                 t.IsOn = await OptimizerService.IsAppliedAsync(t);
             }
 
-            SetStatus("Limpando temporários…", working: true);
+            SetStatus(L.T("Limpando temporários…", "Cleaning temp files…"), working: true);
             var clean = await CleanerService.CleanAsync(_cleaner.Targets.Where(x => x.Id is "temp-user" or "temp-win"));
-            log.Add($"✓  Temporários: {CleanerService.FormatBytes(clean.Freed)} liberados " +
-                    $"({clean.Files} arquivos, {clean.Skipped} em uso ignorados)");
+            log.Add(L.T($"✓  Temporários: {CleanerService.FormatBytes(clean.Freed)} liberados " +
+                        $"({clean.Files} arquivos, {clean.Skipped} em uso ignorados)",
+                        $"✓  Temp files: {CleanerService.FormatBytes(clean.Freed)} freed " +
+                        $"({clean.Files} files, {clean.Skipped} in use skipped)"));
 
-            SetStatus("Liberando memória em espera…", working: true);
+            SetStatus(L.T("Liberando memória em espera…", "Freeing standby memory…"), working: true);
             var (ok, freed, error) = await MemoryService.PurgeStandbyAsync();
-            log.Add(ok ? $"✓  Memória em espera liberada (+{CleanerService.FormatBytes(freed)} livres)"
-                       : $"✗  Memória em espera: {error}");
+            log.Add(ok ? L.T($"✓  Memória em espera liberada (+{CleanerService.FormatBytes(freed)} livres)", $"✓  Standby memory freed (+{CleanerService.FormatBytes(freed)} free)")
+                       : L.T($"✗  Memória em espera: {error}", $"✗  Standby memory: {error}"));
 
             try
             {
                 await NetworkService.FlushDnsAsync();
-                log.Add("✓  Cache DNS limpo");
+                log.Add(L.T("✓  Cache DNS limpo", "✓  DNS cache flushed"));
             }
             catch (Exception ex) { log.Add("✗  " + ex.Message); }
 
@@ -424,7 +442,7 @@ public partial class MainWindow : Window
             UpdateActiveCount();
             UpdateBackupInfo();
             await RefreshPlansAsync();
-            return "Otimização concluída. Reinicie o PC para que todos os ajustes valham.";
+            return L.T("Otimização concluída. Reinicie o PC para que todos os ajustes valham.", "Optimization done. Restart the PC so every setting takes effect.");
         });
     }
 
@@ -433,21 +451,21 @@ public partial class MainWindow : Window
     async void PlanActivate_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement { Tag: string guid }) return;
-        await RunAsync("Trocando o plano de energia", async () =>
+        await RunAsync(L.T("Trocando o plano de energia", "Switching power plan"), async () =>
         {
             await _power.ActivateAsync(guid);
             await RefreshPlansAsync();
             await _optimizer.RefreshAsync();
             UpdateActiveCount();
-            return "Plano de energia trocado.";
+            return L.T("Plano de energia trocado.", "Power plan switched.");
         });
     }
 
     async void RefreshPlans_Click(object sender, RoutedEventArgs e)
-        => await RunAsync("Lendo planos de energia", async () =>
+        => await RunAsync(L.T("Lendo planos de energia", "Reading power plans"), async () =>
         {
             await RefreshPlansAsync();
-            return "Lista de planos atualizada.";
+            return L.T("Lista de planos atualizada.", "Plan list refreshed.");
         });
 
     // ================= rede =================
@@ -460,57 +478,57 @@ public partial class MainWindow : Window
             "google" => DnsPreset.Google,
             _ => DnsPreset.Automatic,
         };
-        await RunAsync("Trocando o DNS", async () =>
+        await RunAsync(L.T("Trocando o DNS", "Changing DNS"), async () =>
         {
             await EnsureSafetyNetAsync();
             await _network.SetDnsAsync(preset);
             DnsCurrent.Text = NetworkService.CurrentDnsLabel();
-            return "DNS trocado: " + DnsCurrent.Text + ".";
+            return L.T("DNS trocado: ", "DNS changed: ") + DnsCurrent.Text + ".";
         });
     }
 
     async void FlushDns_Click(object sender, RoutedEventArgs e)
-        => await RunAsync("Limpando o cache DNS", async () =>
+        => await RunAsync(L.T("Limpando o cache DNS", "Flushing DNS cache"), async () =>
         {
             await NetworkService.FlushDnsAsync();
-            return "Cache DNS limpo.";
+            return L.T("Cache DNS limpo.", "DNS cache flushed.");
         });
 
     async void RenewIp_Click(object sender, RoutedEventArgs e)
-        => await RunAsync("Renovando o IP (a internet cai por alguns segundos)", async () =>
+        => await RunAsync(L.T("Renovando o IP (a internet cai por alguns segundos)", "Renewing IP (internet drops for a few seconds)"), async () =>
         {
             await NetworkService.RenewIpAsync();
             DnsCurrent.Text = NetworkService.CurrentDnsLabel();
-            return "IP renovado.";
+            return L.T("IP renovado.", "IP renewed.");
         });
 
     async void Winsock_Click(object sender, RoutedEventArgs e)
     {
         var answer = MessageBox.Show(this,
-            "Resetar o Winsock corrige problemas de conexão, mas só vale depois de reiniciar o PC. Continuar?",
+            L.T("Resetar o Winsock corrige problemas de conexão, mas só vale depois de reiniciar o PC. Continuar?", "Resetting Winsock fixes connection problems, but only takes effect after restarting the PC. Continue?"),
             "VeloxBoost", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (answer != MessageBoxResult.Yes) return;
-        await RunAsync("Resetando o Winsock", async () =>
+        await RunAsync(L.T("Resetando o Winsock", "Resetting Winsock"), async () =>
         {
             await NetworkService.ResetWinsockAsync();
-            return "Winsock resetado. Reinicie o PC.";
+            return L.T("Winsock resetado. Reinicie o PC.", "Winsock reset. Restart the PC.");
         });
     }
 
     async void Ping_Click(object sender, RoutedEventArgs e)
-        => await RunAsync("Medindo o ping", async () =>
+        => await RunAsync(L.T("Medindo o ping", "Measuring ping"), async () =>
         {
             var report = await NetworkService.PingReportAsync();
             PingResult.Text = report;
-            BoostLog.Text = "Ping (média de 4):\n" + report;
+            BoostLog.Text = L.T("Ping (média de 4):\n", "Ping (average of 4):\n") + report;
             BoostLogCard.Visibility = Visibility.Visible;
-            return "Ping medido.";
+            return L.T("Ping medido.", "Ping measured.");
         });
 
     // ================= limpeza e memória =================
 
     async void Analyze_Click(object sender, RoutedEventArgs e)
-        => await RunAsync("Analisando", async () =>
+        => await RunAsync(L.T("Analisando", "Analyzing"), async () =>
         {
             long total = 0;
             foreach (var t in _cleaner.Targets)
@@ -519,8 +537,8 @@ public partial class MainWindow : Window
                 t.SizeText = CleanerService.FormatBytes(size);
                 if (t.IsChecked) total += size;
             }
-            CleanResultText.Text = $"Selecionados: {CleanerService.FormatBytes(total)} para limpar.";
-            return "Análise concluída.";
+            CleanResultText.Text = L.T($"Selecionados: {CleanerService.FormatBytes(total)} para limpar.", $"Selected: {CleanerService.FormatBytes(total)} to clean.");
+            return L.T("Análise concluída.", "Analysis done.");
         });
 
     async void Clean_Click(object sender, RoutedEventArgs e)
@@ -528,33 +546,35 @@ public partial class MainWindow : Window
         var selected = _cleaner.Targets.Where(t => t.IsChecked).ToList();
         if (selected.Count == 0)
         {
-            SetStatus("Marque pelo menos um item para limpar.", error: true);
+            SetStatus(L.T("Marque pelo menos um item para limpar.", "Check at least one item to clean."), error: true);
             return;
         }
-        await RunAsync("Limpando", async () =>
+        await RunAsync(L.T("Limpando", "Cleaning"), async () =>
         {
             var r = await CleanerService.CleanAsync(selected);
             foreach (var t in _cleaner.Targets)
                 t.SizeText = CleanerService.FormatBytes(await CleanerService.MeasureAsync(t));
-            CleanResultText.Text = $"{CleanerService.FormatBytes(r.Freed)} liberados · {r.Files} arquivos apagados · " +
-                                   $"{r.Skipped} em uso foram ignorados.";
-            return $"Limpeza concluída: {CleanerService.FormatBytes(r.Freed)} liberados.";
+            CleanResultText.Text = L.T($"{CleanerService.FormatBytes(r.Freed)} liberados · {r.Files} arquivos apagados · " +
+                                       $"{r.Skipped} em uso foram ignorados.",
+                                       $"{CleanerService.FormatBytes(r.Freed)} freed · {r.Files} files deleted · " +
+                                       $"{r.Skipped} in use were skipped.");
+            return L.T($"Limpeza concluída: {CleanerService.FormatBytes(r.Freed)} liberados.", $"Cleanup done: {CleanerService.FormatBytes(r.Freed)} freed.");
         });
     }
 
     async void Memory_Click(object sender, RoutedEventArgs e)
-        => await RunAsync("Liberando memória em espera", async () =>
+        => await RunAsync(L.T("Liberando memória em espera", "Freeing standby memory"), async () =>
         {
             var (ok, freed, error) = await MemoryService.PurgeStandbyAsync();
             UpdateMonitor();
-            if (!ok) throw new InvalidOperationException("Não deu para liberar a memória: " + error);
-            return $"Memória em espera liberada: +{CleanerService.FormatBytes(freed)} livres.";
+            if (!ok) throw new InvalidOperationException(L.T("Não deu para liberar a memória: ", "Could not free memory: ") + error);
+            return L.T($"Memória em espera liberada: +{CleanerService.FormatBytes(freed)} livres.", $"Standby memory freed: +{CleanerService.FormatBytes(freed)} free.");
         });
 
     // ================= backup =================
 
     async void RestorePoint_Click(object sender, RoutedEventArgs e)
-        => await RunAsync("Criando ponto de restauração (pode levar até 1 minuto)", async () =>
+        => await RunAsync(L.T("Criando ponto de restauração (pode levar até 1 minuto)", "Creating restore point (may take up to 1 minute)"), async () =>
         {
             var (ok, message) = await _backup.CreateRestorePointAsync();
             UpdateBackupInfo();
@@ -571,12 +591,14 @@ public partial class MainWindow : Window
     async void RestoreDefaults_Click(object sender, RoutedEventArgs e)
     {
         var answer = MessageBox.Show(this,
-            "Isso desfaz tudo que o VeloxBoost mudou: registro, plano de energia, hibernação, telemetria, DNS, placa de rede, inicialização, serviços e prioridades de jogo voltam a " +
-            "ser como eram antes.\n\nContinuar?",
-            "Restaurar padrões do Windows", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+            L.T("Isso desfaz tudo que o VeloxBoost mudou: registro, plano de energia, hibernação, telemetria, DNS, placa de rede, inicialização, serviços e prioridades de jogo voltam a " +
+                "ser como eram antes.\n\nContinuar?",
+                "This undoes everything VeloxBoost changed: registry, power plan, hibernation, telemetry, DNS, network adapter, startup, services and game priorities go back " +
+                "to how they were before.\n\nContinue?"),
+            L.T("Restaurar padrões do Windows", "Restore Windows defaults"), MessageBoxButton.YesNo, MessageBoxImage.Warning);
         if (answer != MessageBoxResult.Yes) return;
 
-        await RunAsync("Restaurando padrões", async () =>
+        await RunAsync(L.T("Restaurando padrões", "Restoring defaults"), async () =>
         {
             var message = await _optimizer.RestoreDefaultsAsync();
             await RefreshAllAsync();
@@ -612,10 +634,12 @@ public partial class MainWindow : Window
         }
     }
 
-    async Task SaveShotAsync(string folder, string name)
+    Task SaveShotAsync(string folder, string name) => SaveShotAsync(this, folder, name);
+
+    internal static async Task SaveShotAsync(Window window, string folder, string name)
     {
-        if (Content is not FrameworkElement root) return;
-        var dpi = VisualTreeHelper.GetDpi(this);
+        if (window.Content is not FrameworkElement root) return;
+        var dpi = VisualTreeHelper.GetDpi(window);
         var bmp = new RenderTargetBitmap(
             (int)(root.ActualWidth * dpi.DpiScaleX), (int)(root.ActualHeight * dpi.DpiScaleY),
             dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);

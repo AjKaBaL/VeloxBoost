@@ -18,8 +18,8 @@ public sealed class ServiceItem : Observable
     public long Ram { get; init; }
 
     public string Detail => Running
-        ? $"Rodando · {CleanerService.FormatBytes(Ram)} de RAM · {Name}"
-        : $"Parado agora · {Name}";
+        ? L.T($"Rodando · {CleanerService.FormatBytes(Ram)} de RAM · {Name}", $"Running · {CleanerService.FormatBytes(Ram)} of RAM · {Name}")
+        : L.T($"Parado agora · {Name}", $"Stopped now · {Name}");
 
     // Peças que fazem o notebook funcionar direito (touchpad, teclas Fn, ventoinhas, o próprio painel do fabricante).
     static readonly string[] Essential =
@@ -27,7 +27,7 @@ public sealed class ServiceItem : Observable
          "vantage", "power", "keyboard", "hid", "refreshrate"];
 
     public string? Warning => Essential.Any(e => Name.Contains(e, StringComparison.OrdinalIgnoreCase))
-        ? "Usado pelo touchpad, teclas Fn, ventoinhas ou pelo painel do fabricante: deixe ligado."
+        ? L.T("Usado pelo touchpad, teclas Fn, ventoinhas ou pelo painel do fabricante: deixe ligado.", "Used by the touchpad, Fn keys, fans or the manufacturer panel: keep it on.")
         : null;
     public bool HasWarning => Warning != null;
 
@@ -75,7 +75,7 @@ public sealed partial class VendorServices(BackupService backup)
             "ConvertTo-Json -InputObject $l -Compress";
         var r = await ProcessRunner.PowerShellAsync(script, 60_000);
         var json = r.Output.Trim();
-        if (json.Length == 0) throw new InvalidOperationException("Não deu para ler os serviços do Windows: " + r.Text);
+        if (json.Length == 0) throw new InvalidOperationException(L.T("Não deu para ler os serviços do Windows: ", "Could not read Windows services: ") + r.Text);
 
         var rows = JsonSerializer.Deserialize<List<Row>>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? [];
         var items = new List<ServiceItem>();
@@ -124,7 +124,7 @@ public sealed partial class VendorServices(BackupService backup)
     public async Task SetAutomaticAsync(string name, bool automatic)
     {
         if (!Reg.KeyExists(RegHive.HKLM, $@"{ServicesKey}\{name}"))
-            throw new InvalidOperationException($"O serviço {name} não existe mais.");
+            throw new InvalidOperationException(L.T($"O serviço {name} não existe mais.", $"The service {name} no longer exists."));
 
         if (automatic)
         {
@@ -135,7 +135,7 @@ public sealed partial class VendorServices(BackupService backup)
         await backup.TrackAsync(StartSetting(name, 3));
         await backup.TrackAsync(DelayedSetting(name));
         var r = await ProcessRunner.ToolAsync("sc.exe", $"config \"{name}\" start= demand", 30_000);
-        if (!r.Ok) throw new InvalidOperationException($"O Windows não deixou mudar {name}: {r.Text}");
+        if (!r.Ok) throw new InvalidOperationException(L.T($"O Windows não deixou mudar {name}: {r.Text}", $"Windows did not allow changing {name}: {r.Text}"));
         await ProcessRunner.ToolAsync("sc.exe", $"stop \"{name}\"", 30_000); // se não parar, para no próximo reinício
     }
 
@@ -160,7 +160,7 @@ public sealed partial class VendorServices(BackupService backup)
             _ => "auto",
         };
         var r = await ProcessRunner.ToolAsync("sc.exe", $"config \"{name}\" start= {mode}", 30_000);
-        if (!r.Ok) throw new InvalidOperationException($"O Windows não deixou religar {name}: {r.Text}");
+        if (!r.Ok) throw new InvalidOperationException(L.T($"O Windows não deixou religar {name}: {r.Text}", $"Windows did not allow turning {name} back on: {r.Text}"));
 
         // Deixa o registro idêntico ao de antes (o sc grava DelayedAutostart mesmo quando não existia).
         backup.Restore(startId);

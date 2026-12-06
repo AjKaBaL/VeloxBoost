@@ -8,11 +8,21 @@ The framework-dependent `.exe` is about 400 KB and opens instantly.
 
 Every change can be undone, one by one or all at once, and the switches always show the real state read from the system.
 
-> The interface is in Brazilian Portuguese.
+> The interface is in Brazilian Portuguese by default, with English available. The first time it opens it asks which
+> language to use (Portuguese comes selected), and you can switch any time with the language button in the side menu.
+
+## Download
+
+Get the latest `.exe` from the [Releases](https://github.com/AjKaBaL/VeloxBoost/releases/latest) page:
+
+- `VeloxBoost.exe` (~60 MB): standalone, runs on any Windows 10/11 x64 without installing anything.
+- `VeloxBoost-small.exe` (~0.4 MB): needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0). If it is missing, Windows shows a message with the download link.
+
+There is no installer: just run the `.exe`.
 
 ## How to use
 
-1. Build the `.exe` (see [Building](#building)) and run it. It asks for administrator rights because it changes the registry and Windows settings.
+1. Run `VeloxBoost.exe` (or build it yourself, see [Building](#building)). It asks for administrator rights because it changes the registry and Windows settings.
 2. On the first optimization it offers to create a **System Restore point**. Say **Yes**.
 3. Click **OTIMIZAR AGORA** (optimize now), or turn the switches on one by one.
 4. Restart the PC so every change takes effect.
@@ -65,11 +75,13 @@ dotnet publish src\VeloxBoost -c Release -p:PublishSingleFile=true -p:SelfContai
 ```
 src\VeloxBoost\             WPF app (.NET 10)
   Services\                 ProcessRunner, Reg, BackupService, OptimizerService, PowerService,
-                            NetworkService, CleanerService, VendorServices, SystemServices (CPU, RAM, standby list)
+                            NetworkService, CleanerService, VendorServices, SystemServices (CPU, RAM, standby list),
+                            Lang (Portuguese / English texts)
   Native\NativeMethods.cs   Windows API calls
   Models\Models.cs          Tweak and CleanTarget
   Themes\Styles.xaml        dark theme
   MainWindow.xaml(.cs)      user interface
+  LanguageWindow.xaml(.cs)  language choice on first run
 tests\SmokeTest\            read-only test (changes nothing)
 tests\RoundTrip\            round-trip test: really applies everything, undoes it and compares (needs admin)
 tools\make-icon.ps1         generates the icon
@@ -77,7 +89,7 @@ tools\make-icon.ps1         generates the icon
 
 ## Tests
 
-None of them shows a window on screen.
+None of them shows a window on screen. Set `$env:VELOX_LANG="en"` before the screenshot test to capture the English interface.
 
 Read-only smoke test:
 
@@ -106,6 +118,7 @@ If you build your own version, these rules are what keep it trustworthy:
 - **Undo per setting**, plus one "restore everything" path. Run the round-trip test after adding a tweak: it must end with "tudo igual ao antes" (everything as before).
 - **Be honest in the text.** Say what really changes and warn about side effects (restart needed, internet drops for a few seconds, and so on). No FPS promises.
 - **Nothing hidden.** No service, scheduled task or autostart of its own.
+- **Both languages in one place.** Every text is written as `L.T("português", "English")` in code, or `{l:T 'português', 'English'}` in XAML (see `Services\Lang.cs`).
 
 ## Credits
 

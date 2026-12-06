@@ -38,11 +38,11 @@ public static class MemoryService
     {
         var before = GetMemory().available;
         if (!EnablePrivilege("SeProfileSingleProcessPrivilege"))
-            return (false, 0L, "sem permissão (o VeloxBoost precisa rodar como administrador)");
+            return (false, 0L, L.T("sem permissão (o VeloxBoost precisa rodar como administrador)", "no permission (VeloxBoost needs to run as administrator)"));
 
         int command = MemoryPurgeStandbyList;
         int status = NtSetSystemInformation(SystemMemoryListInformation, ref command, sizeof(int));
-        if (status != 0) return (false, 0L, $"o Windows recusou (NTSTATUS 0x{status:X8})");
+        if (status != 0) return (false, 0L, L.T($"o Windows recusou (NTSTATUS 0x{status:X8})", $"Windows refused (NTSTATUS 0x{status:X8})"));
 
         var after = GetMemory().available;
         return (true, after > before ? (long)(after - before) : 0L, (string?)null);

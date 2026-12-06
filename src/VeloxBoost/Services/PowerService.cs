@@ -103,7 +103,7 @@ public sealed partial class PowerService(BackupService backup)
     public async Task ActivateAsync(string guid)
     {
         var r = await Pc($"/setactive {guid}");
-        if (!r.Ok) throw new InvalidOperationException("O Windows não aceitou trocar o plano: " + r.Text);
+        if (!r.Ok) throw new InvalidOperationException(L.T("O Windows não aceitou trocar o plano: ", "Windows did not accept switching the plan: ") + r.Text);
     }
 
     /// <summary>
@@ -133,7 +133,7 @@ public sealed partial class PowerService(BackupService backup)
             }
             if (guid == null)
                 throw new InvalidOperationException(
-                    "Este PC não deixou criar o plano Desempenho Máximo (comum em notebooks com Modern Standby).");
+                    L.T("Este PC não deixou criar o plano Desempenho Máximo (comum em notebooks com Modern Standby).", "This PC did not allow creating the Ultimate Performance plan (common on laptops with Modern Standby)."));
 
             backup.State.CreatedPowerScheme = guid;
             backup.Save();
@@ -152,9 +152,9 @@ public sealed partial class PowerService(BackupService backup)
         if (!Same(await GetActiveAsync(), guid))
         {
             var oem = OemPowerManager.Detect();
-            var who = oem.Count > 0 ? string.Join(" / ", oem) : "outro programa";
+            var who = oem.Count > 0 ? string.Join(" / ", oem) : L.T("outro programa", "another program");
             throw new InvalidOperationException(
-                $"O plano foi ativado, mas {who} trocou de volta em seguida. Escolha o modo Turbo/Desempenho nele também.");
+                L.T($"O plano foi ativado, mas {who} trocou de volta em seguida. Escolha o modo Turbo/Desempenho nele também.", $"The plan was activated, but {who} switched it back right after. Pick Turbo/Performance mode in it too."));
         }
     }
 
@@ -169,7 +169,7 @@ public sealed partial class PowerService(BackupService backup)
         if (!Same(active, target) && (Same(active, created) || Same(active, UltimateGuid) || original != null))
         {
             var r = await Pc($"/setactive {target}");
-            if (!r.Ok) throw new InvalidOperationException("Não deu para voltar ao plano anterior: " + r.Text);
+            if (!r.Ok) throw new InvalidOperationException(L.T("Não deu para voltar ao plano anterior: ", "Could not go back to the previous plan: ") + r.Text);
         }
 
         if (Exists(created) && !Same(created, target))

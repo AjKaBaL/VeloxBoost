@@ -20,7 +20,7 @@ public sealed class StartupItem : Observable
 
     /// <summary>Anti-cheat e antivírus: desligar quebra jogos ou a proteção do PC.</summary>
     public string? Warning => Essential.Any(e => (Name + " " + Command).Contains(e, StringComparison.OrdinalIgnoreCase))
-        ? "Anti-cheat ou segurança: deixe ligado (sem ele o jogo ou a proteção do PC não funcionam)."
+        ? L.T("Anti-cheat ou segurança: deixe ligado (sem ele o jogo ou a proteção do PC não funcionam).", "Anti-cheat or security: keep it on (without it the game or the PC protection will not work).")
         : null;
     public bool HasWarning => Warning != null;
 
@@ -44,11 +44,11 @@ public sealed class StartupService(BackupService backup)
     public static List<StartupItem> List()
     {
         var items = new List<StartupItem>();
-        AddRun(items, RegHive.HKCU, RunPath, $@"{Approved}\Run", "Usuário");
-        AddRun(items, RegHive.HKLM, RunPath, $@"{Approved}\Run", "Todos os usuários");
-        AddRun(items, RegHive.HKLM, Run32Path, $@"{Approved}\Run32", "Todos os usuários (32 bits)");
-        AddFolder(items, Environment.GetFolderPath(Environment.SpecialFolder.Startup), RegHive.HKCU, "Pasta Inicializar");
-        AddFolder(items, Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup), RegHive.HKLM, "Pasta Inicializar (todos)");
+        AddRun(items, RegHive.HKCU, RunPath, $@"{Approved}\Run", L.T("Usuário", "Current user"));
+        AddRun(items, RegHive.HKLM, RunPath, $@"{Approved}\Run", L.T("Todos os usuários", "All users"));
+        AddRun(items, RegHive.HKLM, Run32Path, $@"{Approved}\Run32", L.T("Todos os usuários (32 bits)", "All users (32-bit)"));
+        AddFolder(items, Environment.GetFolderPath(Environment.SpecialFolder.Startup), RegHive.HKCU, L.T("Pasta Inicializar", "Startup folder"));
+        AddFolder(items, Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup), RegHive.HKLM, L.T("Pasta Inicializar (todos)", "Startup folder (all users)"));
         return items.OrderBy(i => i.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
@@ -125,7 +125,7 @@ public sealed class ProcItem : Observable
     public double Cpu { get; init; }
     public string RamText => CleanerService.FormatBytes(Ram);
     public string CpuText => $"{Cpu:0.0}% CPU";
-    public string Detail => Pids.Count > 1 ? $"{ProcessName}.exe · {Pids.Count} processos" : $"{ProcessName}.exe";
+    public string Detail => Pids.Count > 1 ? L.T($"{ProcessName}.exe · {Pids.Count} processos", $"{ProcessName}.exe · {Pids.Count} processes") : $"{ProcessName}.exe";
 
     bool _isChecked;
     public bool IsChecked { get => _isChecked; set => Set(ref _isChecked, value); }
@@ -260,7 +260,7 @@ public sealed class GamePriorityService(BackupService backup)
         var exe = Path.GetFileName(input.Trim().Trim('"'));
         if (!exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) exe += ".exe";
         if (exe.Length < 5 || exe.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
-            throw new InvalidOperationException("Nome de programa inválido. Use algo como cs2.exe.");
+            throw new InvalidOperationException(L.T("Nome de programa inválido. Use algo como cs2.exe.", "Invalid program name. Use something like cs2.exe."));
         return exe.ToLowerInvariant();
     }
 
@@ -321,10 +321,10 @@ public static class History
     {
         try
         {
-            if (!File.Exists(FilePath)) return "Nada ainda.";
+            if (!File.Exists(FilePath)) return L.T("Nada ainda.", "Nothing yet.");
             var all = File.ReadAllLines(FilePath);
             return string.Join("\n", all.Skip(Math.Max(0, all.Length - lines)).Reverse());
         }
-        catch { return "Não deu para ler o histórico."; }
+        catch { return L.T("Não deu para ler o histórico.", "Could not read the history."); }
     }
 }

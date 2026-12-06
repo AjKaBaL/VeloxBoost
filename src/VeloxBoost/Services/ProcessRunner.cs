@@ -51,7 +51,7 @@ public static class ProcessRunner
         catch (OperationCanceledException)
         {
             try { p.Kill(entireProcessTree: true); } catch { /* já terminou */ }
-            return new ProcessResult(-1, "", "Tempo esgotado.");
+            return new ProcessResult(-1, "", L.T("Tempo esgotado.", "Timed out."));
         }
         return new ProcessResult(p.ExitCode, await outTask, await errTask);
     }

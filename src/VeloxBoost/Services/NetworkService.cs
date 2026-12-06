@@ -140,17 +140,17 @@ public sealed class NetworkService(BackupService backup)
     public static string CurrentDnsLabel()
     {
         var a = GetActiveAdapters().FirstOrDefault();
-        if (a == null) return "Sem conexão ativa";
+        if (a == null) return L.T("Sem conexão ativa", "No active connection");
         var v4 = a.Dns.Where(d => d.AddressFamily == AddressFamily.InterNetwork).Select(d => d.ToString()).ToList();
         if (v4.Contains("1.1.1.1")) return "Cloudflare (1.1.1.1)";
         if (v4.Contains("8.8.8.8")) return "Google (8.8.8.8)";
-        return v4.Count == 0 ? "Automático" : $"Automático / provedor ({string.Join(", ", v4)})";
+        return v4.Count == 0 ? L.T("Automático", "Automatic") : L.T($"Automático / provedor ({string.Join(", ", v4)})", $"Automatic / provider ({string.Join(", ", v4)})");
     }
 
     public async Task SetDnsAsync(DnsPreset preset)
     {
         var adapters = GetActiveAdapters();
-        if (adapters.Count == 0) throw new InvalidOperationException("Nenhuma conexão de internet ativa encontrada.");
+        if (adapters.Count == 0) throw new InvalidOperationException(L.T("Nenhuma conexão de internet ativa encontrada.", "No active internet connection found."));
 
         foreach (var a in adapters)
         {
@@ -175,7 +175,7 @@ public sealed class NetworkService(BackupService backup)
         var script = string.Join("\n", adapters.Select(a => DnsScript(a.Index, v4s, v6s))) + "\n'VELOX_OK'";
         var r = await ProcessRunner.PowerShellAsync("$ErrorActionPreference='Stop'\n" + script);
         if (!r.Output.Contains("VELOX_OK"))
-            throw new InvalidOperationException("Falha ao trocar o DNS: " + r.Text);
+            throw new InvalidOperationException(L.T("Falha ao trocar o DNS: ", "Failed to change DNS: ") + r.Text);
         await FlushDnsAsync();
     }
 
@@ -231,20 +231,20 @@ public sealed class NetworkService(BackupService backup)
     public static async Task FlushDnsAsync()
     {
         var r = await ProcessRunner.ToolAsync("ipconfig.exe", "/flushdns", 30_000);
-        if (!r.Ok) throw new InvalidOperationException("Falha ao limpar o cache DNS: " + r.Text);
+        if (!r.Ok) throw new InvalidOperationException(L.T("Falha ao limpar o cache DNS: ", "Failed to flush the DNS cache: ") + r.Text);
     }
 
     public static async Task RenewIpAsync()
     {
         await ProcessRunner.ToolAsync("ipconfig.exe", "/release", 60_000);
         var r = await ProcessRunner.ToolAsync("ipconfig.exe", "/renew", 90_000);
-        if (!r.Ok) throw new InvalidOperationException("O IP não foi renovado: " + r.Text);
+        if (!r.Ok) throw new InvalidOperationException(L.T("O IP não foi renovado: ", "The IP was not renewed: ") + r.Text);
     }
 
     public static async Task ResetWinsockAsync()
     {
         var r = await ProcessRunner.ToolAsync("netsh.exe", "winsock reset", 60_000);
-        if (!r.Ok) throw new InvalidOperationException("Falha ao resetar o Winsock: " + r.Text);
+        if (!r.Ok) throw new InvalidOperationException(L.T("Falha ao resetar o Winsock: ", "Failed to reset Winsock: ") + r.Text);
     }
 
     public static async Task<long?> PingAsync(string host)
@@ -267,12 +267,12 @@ public sealed class NetworkService(BackupService backup)
     {
         var gw = GetActiveAdapters().FirstOrDefault()?.Gateway.ToString();
         var targets = new List<(string label, string host)>();
-        if (gw != null) targets.Add(("Roteador", gw));
+        if (gw != null) targets.Add((L.T("Roteador", "Router"), gw));
         targets.Add(("Cloudflare", "1.1.1.1"));
         targets.Add(("Google", "8.8.8.8"));
 
         var results = await Task.WhenAll(targets.Select(async t => (t.label, t.host, ms: await PingAsync(t.host))));
         return string.Join("\n", results.Select(r =>
-            $"{r.label,-11} {r.host,-16} {(r.ms is { } ms ? ms + " ms" : "sem resposta")}"));
+            $"{r.label,-11} {r.host,-16} {(r.ms is { } ms ? ms + " ms" : L.T("sem resposta", "no reply"))}"));
     }
 }

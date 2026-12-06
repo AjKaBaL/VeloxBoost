@@ -10,7 +10,7 @@
     <RootNamespace>VeloxBoost</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\velox.ico</ApplicationIcon>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Product>VeloxBoost</Product>
     <Description>Otimizador de PC para jogos, leve e sem firulas.</Description>
     <Authors>AjKaBaL</Authors>

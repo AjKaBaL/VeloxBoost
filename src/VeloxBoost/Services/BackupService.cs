@@ -151,12 +151,14 @@ public sealed class BackupService
         {
             State.LastRestorePoint = DateTime.Now;
             Save();
-            return (true, "Ponto de restauração criado.");
+            return (true, L.T("Ponto de restauração criado.", "Restore point created."));
         }
         var detail = r.Output.Contains("VELOX_ERR")
             ? r.Output[(r.Output.IndexOf("VELOX_ERR", StringComparison.Ordinal) + 9)..].Trim()
             : r.Text;
-        return (false, "Não deu para criar o ponto de restauração. Verifique se a Proteção do Sistema está ligada no disco C: " +
-                       "(Painel de Controle › Sistema › Proteção do Sistema). Detalhe: " + detail);
+        return (false, L.T("Não deu para criar o ponto de restauração. Verifique se a Proteção do Sistema está ligada no disco C: " +
+                           "(Painel de Controle › Sistema › Proteção do Sistema). Detalhe: ",
+                           "Could not create the restore point. Check that System Protection is on for drive C: " +
+                           "(Control Panel › System › System Protection). Detail: ") + detail);
     }
 }

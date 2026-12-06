@@ -5,16 +5,23 @@
 Um otimizador de PC para jogos, leve e sem firulas. Sem notícias, anúncios, login ou telemetria, e nada fica rodando em segundo plano.
 O `.exe` tem uns 350 KB e abre na hora.
 
+O app vem em **português**, com opção de **inglês**. Na primeira vez que abre, ele pergunta o idioma (Português já vem marcado), e dá para trocar a qualquer hora pelo botão de idioma no menu lateral.
+
+## Download
+
+Baixe o `.exe` mais recente na página de [Releases](https://github.com/AjKaBaL/VeloxBoost/releases/latest):
+
+- `VeloxBoost.exe` (~60 MB): já vem com tudo e roda em qualquer Windows 10/11 x64, sem instalar nada.
+- `VeloxBoost-small.exe` (~0,4 MB): precisa do [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0). Se faltar, o Windows mostra um aviso com o link para baixar.
+
+Não tem instalador: é só abrir o `.exe`.
+
 ## Como usar
 
-1. Abra `publish\VeloxBoost.exe`. Ele pede permissão de administrador, porque mexe no registro e no Windows.
+1. Abra o `VeloxBoost.exe`. Ele pede permissão de administrador, porque mexe no registro e no Windows.
 2. Na primeira otimização, ele pergunta se você quer criar um **Ponto de Restauração**. Responda **Sim**.
 3. Clique em **OTIMIZAR AGORA** ou ligue os interruptores um por um.
 4. Reinicie o PC para todos os ajustes valerem.
-
-Há duas versões:
-- `publish\VeloxBoost.exe` (0,4 MB): precisa do **.NET 10 Desktop Runtime**, que já está instalado neste PC. Se faltar, o Windows mostra um aviso com o link para baixar.
-- `publish\completo\VeloxBoost.exe` (~59 MB): já vem com tudo e roda em qualquer Windows 10/11 x64. É a versão para mandar para outras pessoas.
 
 ## O que cada seção faz
 
@@ -48,11 +55,13 @@ Os valores originais ficam guardados em `C:\ProgramData\VeloxBoost\state.json`.
 ```
 src\VeloxBoost\             app WPF (.NET 10)
   Services\                 ProcessRunner, Reg, BackupService, OptimizerService, PowerService,
-                            NetworkService, CleanerService, SystemServices (CPU, RAM, Standby List)
+                            NetworkService, CleanerService, VendorServices, SystemServices (CPU, RAM, Standby List),
+                            Lang (textos em português e inglês)
   Native\NativeMethods.cs   chamadas da API do Windows
   Models\Models.cs          Tweak e CleanTarget
   Themes\Styles.xaml        tema escuro
   MainWindow.xaml(.cs)      interface
+  LanguageWindow.xaml(.cs)  escolha do idioma na primeira vez
 tests\SmokeTest\            teste que só lê o sistema (não altera nada)
 tests\RoundTrip\            teste de ida e volta: aplica tudo de verdade, desfaz e confere (precisa de admin)
 tools\make-icon.ps1         gera o ícone
